@@ -121,6 +121,24 @@ just ci-hermetic        # all but lint: the subset CI can run (no DMS on a runne
 > - **CI does not run this leg** — it has no DMS — and says so in its own output. A green CI
 >   run proves `fmt-check`, `test` and the manifest check, and nothing about QML. The QML gate
 >   lives on the developer's machine and in `pre-commit`.
+> - **Why it stays out of CI (decided again in #22).** Running it on a runner would take
+>   DankMaterialShell as a dependency of the dev shell — a flake input, or a nixpkgs package
+>   pinned apart from the DMS the user actually runs — and a Quickshell start on a headless
+>   runner on every cold cache, whose exit code means nothing (see
+>   `scripts/qml-import-paths`). The v0.4.0 pass ruled the DMS input out; nothing has changed
+>   that. Linting against a DMS other than the installed one would also answer a different
+>   question from the one this gate asks.
+> - **So a dependency bump can turn `lint` red with nobody told.** `pre-commit` watches
+>   `flake.lock`, but only for commits made on a machine that has the hook; a Renovate lock
+>   bump is merged on GitHub, on the strength of a CI run that does not lint. That happened
+>   once: the Qt 6.12 bump of 2026-11-25 added a finding that sat on `main` for five weeks
+>   (#22). **After merging a change to `flake.lock`, run `just lint` on a machine that has
+>   DMS**, and treat a new finding as that bump's regression.
+> - **A cold cache starts Quickshell.** The short `qs` run above loads a copy of the whole DMS
+>   shell, offscreen. On a desktop whose session must not be disturbed, run the recipe where
+>   it cannot reach that session — no session bus, a private `XDG_RUNTIME_DIR` and cache —
+>   and in one go, because the generated VFS lives under `XDG_RUNTIME_DIR` and `qmllint`
+>   must see it.
 
 ## 5. Determinism — goldens on the data layer
 
