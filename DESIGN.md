@@ -106,7 +106,9 @@ Mocha) and Material 3 components.
   `behindCount`, `barState`, attributing responses: `compareBelongsTo`, `repoBelongsTo`,
   the cause of a failed call: `githubError`)
   + `src/model/closure.js` (`parseNvdDiff`, `closureSeverity`,
-  `cardSeverity`) + `format.js` (presentation helpers, **outside** the golden model). Pure,
+  `cardSeverity`) + `src/model/closureDriver.js` (the closure preview's state machine:
+  hostname → build → diff, returning effects for the `Closure` service to perform)
+  + `format.js` (presentation helpers, **outside** the golden model). Pure,
   tested by goldens + inline (`tests/`, `just test` / `just bless`).
 - `view` → `src/view/`: the `Noosphere` (drift poll) and `Closure` (on-demand build+diff)
   services; `NoosphereWidget` (bar + badge), `NoosphereGlyph` (glyph), `Cockpit` (popout:

@@ -1,6 +1,6 @@
 # The closure driver — Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: use **superpowers:executing-plans** to implement this plan task-by-task — native execution, this repository's default (`PROCEDURE_PLANS.md` §1). Steps use checkbox (`- [ ]`) syntax.
+> **For agentic workers:** REQUIRED SUB-SKILL: use **superpowers:executing-plans** to implement this plan task-by-task — native execution, this repository's default (`PROCEDURE_PLANS.md` §1). Steps use checkbox (`- [x]`) syntax.
 
 **Goal:** Move the closure preview's decision logic out of `src/view/Closure.qml` into a pure, tested `src/model/closureDriver.js`, the way v0.4.0 moved the poll driver into `src/model/poll.js`. Closes #19. **No release:** nothing a user can see changes, so no version is bumped.
 
@@ -35,8 +35,8 @@
 
 ### Task 1: Phase-0 audit
 
-- [ ] **Step 1:** on `origin/main`, `nix develop --command just ci-hermetic`; record the result under `## Phase 0`.
-- [ ] **Step 2:** `just lint` in the sandbox; record the figure.
+- [x] **Step 1:** on `origin/main`, `nix develop --command just ci-hermetic`; record the result under `## Phase 0`.
+- [x] **Step 2:** `just lint` in the sandbox; record the figure.
 
 ### Task 2: The closure driver becomes a pure tested module
 
@@ -60,16 +60,60 @@
 
 Effects: `{ kind: "run", step: "resolve" | "build" | "diff", command }`, `{ kind: "ready", diff }`, `{ kind: "fail", cause, detail, status }`, `{ kind: "noop" }`. Causes: `hostname-not-found`, `hostname-failed`, `build-failed`, `nvd-failed`, `nvd-no-output`.
 
-- [ ] **Step 1: Write `tests/tst_closureDriver.qml`.** At least the scenarios #19 lists: build → diff → ready; a build failure naming the last stderr line; a build failure with no stderr; blank build stdout; a failing nvd; nvd with no output; a stale exit ignored once the chain has moved past its step. Plus: multi-line `--print-out-paths` takes the last line; `preview()` refused while busy or unconfigured; a new preview forgets the previous stderr; both report orders of a failing step.
-- [ ] **Step 2: Write `src/model/closureDriver.js`** until the suite passes.
-- [ ] **Step 3: Reduce `src/view/Closure.qml` to wiring**: `preview()`, `_perform(eff)`, the cause → sentence mapping, three `Process` objects whose handlers each make one driver call.
-- [ ] **Step 4: Gates.** `nix develop --command just ci-hermetic` → exit 0; `just lint` in the sandbox → no finding in `Closure.qml`; `git diff --name-only origin/main...HEAD | grep -E 'tests/(golden|fixtures)/|translations/'` → empty.
-- [ ] **Step 5: Mutations.** Break the driver one rule at a time (first line instead of last; each of the three exit guards removed; blank nvd output accepted; first stderr line; `busy` forgetting a status; stderr kept across previews; blank stderr erasing; unconfigured preview allowed) and watch the suite fail each time. A mutation that survives is a missing test.
-- [ ] **Step 6: Read the diff of `Closure.qml` against the old file, handler by handler**, for the order in which `status`, `diff` and `errorMessage` are assigned — `ClosureCard` binds to all three.
+- [x] **Step 1: Write `tests/tst_closureDriver.qml`.** At least the scenarios #19 lists: build → diff → ready; a build failure naming the last stderr line; a build failure with no stderr; blank build stdout; a failing nvd; nvd with no output; a stale exit ignored once the chain has moved past its step. Plus: multi-line `--print-out-paths` takes the last line; `preview()` refused while busy or unconfigured; a new preview forgets the previous stderr; both report orders of a failing step.
+- [x] **Step 2: Write `src/model/closureDriver.js`** until the suite passes.
+- [x] **Step 3: Reduce `src/view/Closure.qml` to wiring**: `preview()`, `_perform(eff)`, the cause → sentence mapping, three `Process` objects whose handlers each make one driver call.
+- [x] **Step 4: Gates.** `nix develop --command just ci-hermetic` → exit 0; `just lint` in the sandbox → no finding in `Closure.qml`; `git diff --name-only origin/main...HEAD | grep -E 'tests/(golden|fixtures)/|translations/'` → empty.
+- [x] **Step 5: Mutations.** Break the driver one rule at a time (first line instead of last; each of the three exit guards removed; blank nvd output accepted; first stderr line; `busy` forgetting a status; stderr kept across previews; blank stderr erasing; unconfigured preview allowed) and watch the suite fail each time. A mutation that survives is a missing test.
+- [x] **Step 6: Read the diff of `Closure.qml` against the old file, handler by handler**, for the order in which `status`, `diff` and `errorMessage` are assigned — `ClosureCard` binds to all three.
 
 **Manual verification, written before the code** (`PROCEDURE_PLANS.md` §6 — the wiring is `view`): in the cockpit, on a flake with at least one input behind, *preview the update* shows « resolving host… » (when no host is configured), then « building the updated config (without activating)… », then « computing the closure diff… », then the summary row and the console block. With a host that is not a `nixosConfigurations` key, the card turns red and shows the last line `nix` printed. *retry* starts again from the first step.
 
 - [ ] **Step 7: Run the manual verification** — or record under `## Manual validation` that it was not run, and why.
+
+---
+
+## Manual validation
+
+**2026-12-31. Not run.** Step 7's box stays open: the widget was not started, at all. This
+plan was executed by an agent on the owner's desktop while it was in use, and a Quickshell
+instance loading the plugin talks to the session. So everything below is what the gates and
+a reading of the diff establish, and nothing more.
+
+### What is established
+
+- **The decisions**, by `tests/tst_closureDriver.qml`: 33 test functions over the driver,
+  four of them data-driven, every scenario #19 lists among them.
+- **That the suite bites.** Ten mutations of `closureDriver.js`, one rule each, and each one
+  fails at least one test: the toplevel taken from the first line instead of the last; the
+  `building`, `diffing` and `resolving` exit guards removed, one at a time; blank nvd output
+  accepted; the first stderr line instead of the last; `busy` forgetting `diffing`; stderr
+  kept across previews; a blank stderr erasing an earlier one; an unconfigured preview
+  allowed.
+- **The published diff is the golden one**: `test_full_buildDiffReady` compares the `ready`
+  effect against `tests/golden/nvd-changes.json`.
+- **`Closure.qml` parses and resolves**: `qmlformat` accepts it and `qmllint`, with every
+  import resolved, reports nothing in it.
+
+### What is not
+
+| Not exercised | Why |
+|---|---|
+| The wiring itself — that each `Process` handler calls the entry point it should, and that `_perform` starts the right process | Only a running Quickshell can show it. It was read handler by handler against the old file (Step 6); it was not executed. |
+| The cockpit's closure card, any state | Not started, see above. `ClosureCard.qml` is untouched and `Closure`'s public properties are the same nine. |
+| A real `hostname`, `nix build` or `nvd diff` | Same. |
+| `just bless` | No fixture or golden touched. |
+
+### Gates
+
+- `nix develop --command just ci-hermetic` → **exit 0**. **118 tests**, 0 failed (80
+  pre-existing + 38 from the new suite).
+- `just lint`, sandboxed → **exit 1, 1 finding**, the one phase 0 found on `main`
+  (`Noosphere.qml:107`). **Nothing in `Closure.qml`.** A first draft of `_perform` did add a
+  second finding of the same class; it was removed before the commit.
+- `git diff --name-only origin/main...HEAD | grep -E 'tests/(golden|fixtures)/|translations/'`
+  → empty. No golden, fixture or translation moved; `check-translations` still counts 75
+  source strings.
 
 ---
 
