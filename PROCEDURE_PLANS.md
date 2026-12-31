@@ -161,9 +161,12 @@ tests/golden/<case>.json       ← expected domain model
   automation is unavailable.
 
 This exception is narrow and decided. It is **not** a licence to skip tests anywhere a test
-could have been written. Note where it bites: the `Noosphere` and `Closure` service drivers
-are the layer with no automated coverage at all, and the layer where this project's live bugs
-surfaced. Pushing that boundary back is work the backlog tracks, not a standing permission.
+could have been written. Note where it bites: the `Noosphere` and `Closure` services are
+the layer where this project's live bugs surfaced. Their decisions now live in
+`src/model/poll.js` and `src/model/closureDriver.js`, pure and scenario-tested; what is left
+in the two QML files — the `Process`, `XMLHttpRequest` and `Timer` wiring — still has no
+automated coverage. Pushing that boundary back is work the backlog tracks, not a standing
+permission.
 
 ## 7. What is automated, and what is not
 

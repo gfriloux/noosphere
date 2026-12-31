@@ -116,9 +116,10 @@ Actions CI** (`.github/workflows/ci.yml`) both call it.
 src/query/queries.js         ← builders: nix flake metadata, GitHub compare/repo, nix build, nvd diff
 src/model/inputs.js          ← parses metadata/compare, behind, barState (pure, golden-tested)
 src/model/closure.js         ← parses nvd diff + severity heuristic (pure, golden-tested)
+src/model/closureDriver.js   ← closure preview state machine: hostname → build → diff (pure, scenario-tested)
 src/model/format.js          ← presentation helpers (relativeAge, stateColor, compareWebUrl)
 src/view/Noosphere.qml       ← service: polls nix + GitHub compare → drift model
-src/view/Closure.qml         ← service: builds toplevel + nvd diff on demand → closure model
+src/view/Closure.qml         ← service: runs the processes closureDriver.js asks for → closure model
 src/view/NoosphereWidget.qml ← bar badge (PluginComponent) + cockpit mounting
 src/view/NoosphereGlyph.qml  ← rosette/gear glyph (Canvas)
 src/view/Cockpit.qml         ← popout: header + INPUTS + DIFF DE CLOSURE cards, footer
