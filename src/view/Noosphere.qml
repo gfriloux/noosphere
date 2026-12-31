@@ -104,7 +104,7 @@ QtObject {
             return;
         if (eff.kind === "get") {
             stepWatchdog.restart();
-            var tok = eff.token;
+            const tok = eff.token;
             root._ghGet(eff.url, function (status, text, timedOut) {
                 root._perform(Poll.onHttpDone(root._st, tok, status, text, timedOut));
             });
